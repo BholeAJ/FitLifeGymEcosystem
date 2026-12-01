@@ -1,0 +1,30 @@
+# Build output
+build/
+dist/
+*.class
+
+# Downloaded JDBC driver (fetched by `ant resolve-driver`)
+lib/*.jar
+
+# Local connection overrides (the committed defaults live in src/db.properties)
+/db.properties
+
+# NetBeans private settings
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# IDE
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
