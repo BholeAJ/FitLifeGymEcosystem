@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    ==========================================================================
+     GENERIC BUILD LOGIC - FitLife Gym Ecosystem
+     Imported by ../build.xml. All configurable values come from
+     nbproject/project.properties, so this file rarely needs to be edited.
+    ==========================================================================
+-->
+<project name="FitLifeGymEcosystem-impl" basedir="..">
+
+    <!-- ===================== properties ================================== -->
+    <property file="nbproject/private/private.properties"/>
+    <property file="nbproject/project.properties"/>
+
+    <!-- Fallbacks, so the build still works if a property is missing. -->
+    <property name="src.dir"           value="src"/>
+    <property name="lib.dir"           value="lib"/>
+    <property name="database.dir"      value="database"/>
+    <property name="build.dir"         value="build"/>
+    <property name="build.classes.dir" value="${build.dir}/classes"/>
+    <property name="dist.dir"          value="dist"/>
+    <property name="dist.lib.dir"      value="${dist.dir}/lib"/>
+    <property name="dist.jar"          value="${dist.dir}/FitLifeGymEcosystem.jar"/>
+    <property name="dist.javadoc.dir"  value="${dist.dir}/javadoc"/>
+    <property name="main.class"        value="com.fitlife.Main"/>
+    <property name="javac.source"      value="17"/>
+    <property name="javac.target"      value="17"/>
+    <property name="javac.encoding"    value="UTF-8"/>
+    <property name="javac.debug"       value="true"/>
+    <property name="javac.deprecation" value="false"/>
+    <property name="run.jvmargs"       value="-Dfile.encoding=UTF-8"/>
+
+    <!-- Every jar inside lib/ is on the compile and runtime classpath. -->
+    <path id="javac.classpath">
+        <fileset dir="${lib.dir}" erroronmissingdir="false">
+            <include name="**/*.jar"/>
+        </fileset>
+    </path>
+
+    <path id="run.classpath">
+        <pathelement location="${build.classes.dir}"/>
+        <path refid="javac.classpath"/>
+    </path>
+
+    <!-- ===================== init / clean ================================ -->
+    <target name="-init" >
+        <mkdir dir="${build.classes.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+        <mkdir dir="${lib.dir}"/>
+        <tstamp>
+            <format property="build.timestamp" pattern="yyyy-MM-dd HH:mm:ss"/>
+        </tstamp>
+    </target>
+
+    <target name="init" depends="-init"
+            description="Create the output directories"/>
+
+    <target name="clean" description="Delete all generated output">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+        <echo message="Clean complete."/>
+    </target>
+
+    <!-- ===================== JDBC driver ================================= -->
+    <target name="-check-driver" depends="-init">
+        <condition property="driver.present">
+            <resourcecount when="greater" count="0">
+                <fileset dir="${lib.dir}" includes="*.jar" erroronmissingdir="false"/>
+            </resourcecount>
+        </condition>
+    </target>
+
+    <target name="resolve-driver" depends="-check-driver" unless="driver.present"
+            description="Download MySQL Connector/J into lib/ (requires internet access)">
+        <echo message="No JDBC driver found in ${lib.dir}/ - downloading ${mysql.driver.jar} ..."/>
+        <get src="${mysql.driver.url}"
+             dest="${lib.dir}/${mysql.driver.jar}"
+             usetimestamp="true"
+             ignoreerrors="true"
+             verbose="false"/>
+        <available file="${lib.dir}/${mysql.driver.jar}" property="driver.downloaded"/>
+        <fail unless="driver.downloaded">
+
+  Could not download the MySQL JDBC driver automatically.
+  Download ${mysql.driver.jar} from
+      https://dev.mysql.com/downloads/connector/j/   (Platform Independent)
+  and copy it into the ${lib.dir}/ folder, then run the build again.
+        </fail>
+        <echo message="Driver downloaded to ${lib.dir}/${mysql.driver.jar}"/>
+    </target>
+
+    <!-- ===================== compile ===================================== -->
+    <!-- The SQL scripts are the single source of truth for the schema; copy
+         them onto the classpath so DatabaseInitializer can bootstrap an empty
+         server even when the application is launched from the jar. -->
+    <target name="-pre-compile" depends="-init">
+        <mkdir dir="${build.classes.dir}/sql"/>
+        <copy todir="${build.classes.dir}/sql" failonerror="false">
+            <fileset dir="${database.dir}" includes="*.sql"/>
+        </copy>
+    </target>
+
+    <target name="compile" depends="-init,-pre-compile,-do-compile,-post-compile"
+            description="Compile all Java sources"/>
+
+    <target name="-do-compile">
+        <javac srcdir="${src.dir}"
+               destdir="${build.classes.dir}"
+               source="${javac.source}"
+               target="${javac.target}"
+               encoding="${javac.encoding}"
+               debug="${javac.debug}"
+               deprecation="${javac.deprecation}"
+               includeantruntime="false"
+               debuglevel="lines,vars,source">
+            <classpath refid="javac.classpath"/>
+            <compilerarg value="-Xlint:-options"/>
+        </javac>
+        <!-- resources that live next to the sources (db.properties, icons, ...) -->
+        <copy todir="${build.classes.dir}">
+            <fileset dir="${src.dir}" excludes="**/*.java"/>
+        </copy>
+    </target>
+
+    <target name="-post-compile">
+        <echo message="Compiled sources -> ${build.classes.dir}"/>
+    </target>
+
+    <!-- ===================== package ===================================== -->
+    <target name="-pre-jar"/>
+
+    <target name="jar" depends="compile,resolve-driver,-pre-jar,-do-jar,-post-jar"
+            description="Package the application into an executable jar"/>
+
+    <target name="-do-jar">
+        <mkdir dir="${dist.lib.dir}"/>
+        <copy todir="${dist.lib.dir}" flatten="true">
+            <path refid="javac.classpath"/>
+        </copy>
+        <manifestclasspath property="manifest.classpath" jarfile="${dist.jar}">
+            <classpath>
+                <fileset dir="${dist.lib.dir}" includes="*.jar"/>
+            </classpath>
+        </manifestclasspath>
+        <jar destfile="${dist.jar}" basedir="${build.classes.dir}">
+            <manifest>
+                <attribute name="Main-Class"             value="${main.class}"/>
+                <attribute name="Class-Path"             value="${manifest.classpath}"/>
+                <attribute name="Implementation-Title"   value="${application.title}"/>
+                <attribute name="Implementation-Version" value="1.0 (${build.timestamp})"/>
+                <attribute name="Built-By"               value="${application.vendor}"/>
+            </manifest>
+        </jar>
+    </target>
+
+    <target name="-post-jar"/>
+
+    <!-- ===================== run / debug ================================= -->
+    <target name="run" depends="jar" description="Run the Swing application">
+        <java jar="${dist.jar}" fork="true" failonerror="true">
+            <jvmarg line="${run.jvmargs}"/>
+        </java>
+    </target>
+
+    <target name="debug" depends="compile,resolve-driver"
+            description="Run with the debugger listening on port 5005">
+        <java classname="${main.class}" fork="true" failonerror="true">
+            <classpath refid="run.classpath"/>
+            <jvmarg line="${run.jvmargs}"/>
+            <jvmarg value="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"/>
+        </java>
+    </target>
+
+    <!-- ===================== javadoc ===================================== -->
+    <target name="javadoc" depends="-init" description="Generate API documentation">
+        <mkdir dir="${dist.javadoc.dir}"/>
+        <javadoc destdir="${dist.javadoc.dir}"
+                 encoding="${javac.encoding}"
+                 docencoding="${javac.encoding}"
+                 charset="${javac.encoding}"
+                 author="true" version="true" use="true"
+                 failonerror="false"
+                 additionalparam="-Xdoclint:none"
+                 windowtitle="FitLife Gym Ecosystem API">
+            <classpath refid="javac.classpath"/>
+            <fileset dir="${src.dir}" includes="**/*.java"/>
+        </javadoc>
+        <echo message="Javadoc -> ${dist.javadoc.dir}"/>
+    </target>
+
+</project>
