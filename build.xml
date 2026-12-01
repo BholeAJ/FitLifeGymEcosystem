@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    ==========================================================================
+     FitLife Gym Ecosystem  -  Apache Ant build file
+     INFO 5100 Application Engineering & Development - Final Project
+
+     This is a standard Ant (NetBeans "Java with Ant") project. The generic
+     build logic lives in nbproject/build-impl.xml; project-specific helper
+     targets live here.
+
+     Common targets
+       ant                  same as "ant jar"
+       ant clean            delete build/ and dist/
+       ant compile          compile src/ into build/classes
+       ant jar              build dist/FitLifeGymEcosystem.jar (+ dist/lib)
+       ant run              build and launch the Swing application
+       ant javadoc          generate API docs into dist/javadoc
+       ant resolve-driver   download the MySQL Connector/J jar into lib/
+       ant db-up            start the MySQL container (database/docker-compose.yml)
+       ant db-down          stop and remove the MySQL container
+       ant db-reset         wipe the volume and re-create the database
+       ant rebuild          clean + jar
+    ==========================================================================
+-->
+<project name="FitLifeGymEcosystem" default="jar" basedir=".">
+
+    <description>Gym Management Ecosystem - Java Swing + JDBC/MySQL</description>
+
+    <import file="nbproject/build-impl.xml"/>
+
+    <!-- ===================== convenience aliases ========================= -->
+    <target name="rebuild" depends="clean,jar"
+            description="Clean build (clean + jar)"/>
+
+    <target name="dist" depends="jar"
+            description="Alias for jar"/>
+
+    <!-- ===================== database helpers ============================ -->
+    <target name="db-up" description="Start the MySQL server in Docker">
+        <exec executable="docker" dir="${database.dir}" failonerror="true">
+            <arg line="compose up -d"/>
+        </exec>
+        <echo message="MySQL is starting on localhost:3306 (root/root, database: fitlife_db)."/>
+        <echo message="Adminer DB viewer: http://localhost:8080"/>
+    </target>
+
+    <target name="db-down" description="Stop and remove the MySQL container">
+        <exec executable="docker" dir="${database.dir}" failonerror="false">
+            <arg line="compose down"/>
+        </exec>
+    </target>
+
+    <target name="db-reset"
+            description="Drop the volume and re-create the database from schema.sql + seed_data.sql">
+        <exec executable="docker" dir="${database.dir}" failonerror="true">
+            <arg line="compose down -v"/>
+        </exec>
+        <antcall target="db-up"/>
+    </target>
+
+    <!-- ===================== build hooks ================================= -->
+    <target name="-post-jar">
+        <echo message="----------------------------------------------------------"/>
+        <echo message=" Build finished: ${dist.jar}"/>
+        <echo message=" Start the database with 'ant db-up', then 'ant run'."/>
+        <echo message="----------------------------------------------------------"/>
+    </target>
+
+</project>
