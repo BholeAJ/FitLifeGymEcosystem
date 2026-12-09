@@ -1,0 +1,23 @@
+mysql> SELECT * FROM audit_log ORDER BY log_id DESC LIMIT 18;
++--------+---------------------+----------+--------+-----------------------------+-----------+------------------------------------------------------+
+| log_id | log_time            | username | action | entity_name                 | entity_id | details                                              |
++--------+---------------------+----------+--------+-----------------------------+-----------+------------------------------------------------------+
+|     24 | 2026-12-10 00:19:00 | admin    | DELETE | UserAccount                 |        15 | Account deleted                                      |
+|     23 | 2026-12-10 00:19:00 | admin    | LOGIN  | UserAccount                 |      NULL | Successful login                                     |
+|     22 | 2026-12-10 00:18:59 | doctor2  | UPDATE | MedicalClearanceRequest     |        14 | Pre-exercise clearance issued: Cleared. Medical reco |
+|     21 | 2026-12-10 00:18:59 | doctor2  | CREATE | MedicalRecord               |         4 | Medical record created: Cleared                      |
+|     20 | 2026-12-10 00:18:59 | doctor2  | LOGIN  | UserAccount                 |      NULL | Successful login                                     |
+|     19 | 2026-12-10 00:18:59 | gymadmin | CREATE | MedicalClearanceRequest     |        14 | Raised Medical Clearance request to Medical Clearanc |
+|     18 | 2026-12-10 00:18:59 | gymadmin | LOGIN  | UserAccount                 |      NULL | Successful login                                     |
+|     17 | 2026-12-10 00:18:59 | maint1   | UPDATE | EquipmentMaintenanceRequest |        13 | Replaced the seat rollers and re-greased the rail. E |
+|     16 | 2026-12-10 00:18:59 | maint1   | UPDATE | Equipment                   |         3 | Serviced: status Under maintenance -> OPERATIONAL    |
+|     15 | 2026-12-10 00:18:59 | maint1   | UPDATE | EquipmentMaintenanceRequest |        13 | Claimed by maint1                                    |
+|     14 | 2026-12-10 00:18:59 | maint1   | LOGIN  | UserAccount                 |      NULL | Successful login                                     |
+|     13 | 2026-12-10 00:18:59 | member2  | UPDATE | Equipment                   |         3 | Status Operational -> UNDER_MAINTENANCE              |
+|     12 | 2026-12-10 00:18:59 | member2  | CREATE | EquipmentMaintenanceRequest |        13 | Raised Equipment Maintenance request to Facility Mai |
+|     11 | 2026-12-10 00:18:59 | member2  | LOGIN  | UserAccount                 |      NULL | Successful login                                     |
+|     10 | 2026-12-10 00:18:59 | admin    | UPDATE | UserAccount                 |        15 | Account details updated                              |
+|      9 | 2026-12-10 00:18:59 | admin    | LOGIN  | UserAccount                 |      NULL | Successful login                                     |
+|      8 | 2026-12-10 00:18:58 | admin    | CREATE | UserAccount                 |        15 | Account created with role Member                     |
+|      7 | 2026-12-10 00:18:58 | admin    | CREATE | Person                      |        15 | Person registered                                    |
++--------+---------------------+----------+--------+-----------------------------+-----------+------------------------------------------------------+

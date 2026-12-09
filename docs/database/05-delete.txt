@@ -1,0 +1,19 @@
+-- BEFORE
++---------+----------+
+| user_id | username |
++---------+----------+
+|      15 | ghopper  |
++---------+----------+
+-- The application performs the DELETE (UserService.deleteUser):
+DELETED user_id=15 removed=true
+
+-- AFTER: the account and its person row are both gone
+(empty set)
+(empty set)
++--------+----------+--------+-------------------------+-----------+--------------------------------------------------------------------+
+| log_id | username | action | entity_name             | entity_id | details                                                            |
++--------+----------+--------+-------------------------+-----------+--------------------------------------------------------------------+
+|     24 | admin    | DELETE | UserAccount             |        15 | Account deleted                                                    |
+|     23 | admin    | LOGIN  | UserAccount             |      NULL | Successful login                                                   |
+|     22 | doctor2  | UPDATE | MedicalClearanceRequest |        14 | Pre-exercise clearance issued: Cleared. Medical record #4 created. |
++--------+----------+--------+-------------------------+-----------+--------------------------------------------------------------------+

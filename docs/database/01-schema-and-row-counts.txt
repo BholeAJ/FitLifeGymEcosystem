@@ -1,0 +1,33 @@
+mysql> SHOW TABLES;
++----------------------+
+| Tables_in_fitlife_db |
++----------------------+
+| audit_log            |
+| enterprise           |
+| equipment            |
+| medical_record       |
+| membership           |
+| membership_plan      |
+| organization         |
+| person               |
+| training_session     |
+| user_account         |
+| work_request         |
++----------------------+
+
+mysql> SELECT table_name, table_rows ... (row counts per table)
++------------------+----------+
+| table_name       | rows_now |
++------------------+----------+
+| enterprise       |        3 |
+| organization     |        6 |
+| person           |       14 |
+| user_account     |       14 |
+| membership_plan  |        4 |
+| membership       |        3 |
+| equipment        |        8 |
+| training_session |        4 |
+| medical_record   |        3 |
+| work_request     |       12 |
+| audit_log        |        5 |
++------------------+----------+
