@@ -1,0 +1,143 @@
+@startuml architecture-diagram
+' ===========================================================================
+'  FitLife Gym Ecosystem - Layered Architecture
+'  Render:  plantuml -tpng docs/uml/architecture-diagram.puml
+' ===========================================================================
+title FitLife Gym Ecosystem — Layered Architecture
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #183D5D
+  HeaderBackgroundColor #EAEFF4
+}
+skinparam package {
+  BackgroundColor #F7F9FB
+  BorderColor #C8D2DC
+}
+
+package "Presentation — com.fitlife.ui" {
+  class Main <<entry point>>
+  class LoginFrame
+  class MainFrame
+  interface Refreshable {
+    +refresh(): void
+  }
+  abstract class "AbstractCrudPanel<T extends BaseEntity>" as Crud {
+    #{abstract} columns(): String[]
+    #{abstract} row(item: T): Object[]
+    #{abstract} loadItems(): List<T>
+    #showEditor(existing: T): void
+    #deleteItem(item: T): boolean
+    #guard(action: Runnable): void
+    +refresh(): void
+  }
+  class WorkQueuePanel
+  class MyRequestsPanel
+  class UserManagementPanel
+  class AnalyticsPanel
+  class "…9 more screens" as MorePanels
+  class ChartPanel <<Java2D>>
+  class FormBuilder
+  class "EntityTableModel<T>" as Model
+}
+
+package "Service — com.fitlife.service" {
+  class AuthService <<singleton>>
+  class WorkRequestService
+  class UserService
+  class MembershipService
+  class TrainingService
+  class EquipmentService
+  class MedicalService
+  class ReportService
+  class AuditService
+}
+
+package "Persistence — com.fitlife.dao" {
+  interface "Dao<T>" as Dao {
+    +findById(id: int): T
+    +findAll(): List<T>
+    +insert(entity: T): T
+    +update(entity: T): boolean
+    +delete(id: int): boolean
+    +count(): long
+  }
+  abstract class "AbstractDao<T>" as AbstractDao {
+    #{abstract} tableName(): String
+    #{abstract} selectSql(): String
+    #{abstract} mapRow(rs: ResultSet): T
+    #query(sql: String, params: Object...): List<T>
+    #executeInsert(sql: String, params: Object...): int
+    #bind(ps: PreparedStatement, params: Object...): void
+  }
+  class "11 concrete DAOs" as Daos
+  class DataAccessException
+}
+
+package "Infrastructure — com.fitlife.db / util" {
+  class DBConnection <<singleton>>
+  class DatabaseInitializer
+  class PasswordUtil
+  class Validator
+  class DateUtil
+}
+
+class "MySQL 8 (Docker)\nfitlife_db — 11 tables" as DB <<database>>
+
+Main --> LoginFrame
+LoginFrame --> AuthService
+LoginFrame --> MainFrame
+MainFrame --> Refreshable
+Crud ..|> Refreshable
+AnalyticsPanel ..|> Refreshable
+Crud <|-- WorkQueuePanel
+Crud <|-- MyRequestsPanel
+Crud <|-- UserManagementPanel
+Crud <|-- MorePanels
+Crud --> Model
+Crud --> FormBuilder
+AnalyticsPanel --> ChartPanel
+
+WorkQueuePanel --> WorkRequestService
+MyRequestsPanel --> WorkRequestService
+UserManagementPanel --> UserService
+AnalyticsPanel --> ReportService
+
+WorkRequestService --> MembershipService
+WorkRequestService --> TrainingService
+WorkRequestService --> EquipmentService
+WorkRequestService --> MedicalService
+WorkRequestService --> AuditService
+UserService --> AuditService
+AuthService --> AuditService
+
+WorkRequestService --> Daos
+UserService --> Daos
+ReportService --> Daos
+AbstractDao ..|> Dao
+AbstractDao <|-- Daos
+AbstractDao --> DBConnection
+AbstractDao ..> DataAccessException : throws
+DBConnection --> DB : JDBC
+DatabaseInitializer --> DB : schema.sql + seed_data.sql
+AuthService --> PasswordUtil
+
+note right of Crud
+  One abstract panel drives every table screen.
+  Subclasses supply columns, a row mapper, a query
+  and an editor dialog — typically under 100 lines each.
+end note
+
+note right of AbstractDao
+  Template Method: the base class owns connections,
+  parameter binding and exception translation;
+  subclasses supply SQL and the row mapper.
+  Every statement is a PreparedStatement.
+end note
+
+@enduml

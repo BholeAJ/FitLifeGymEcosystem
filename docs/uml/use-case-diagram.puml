@@ -1,0 +1,120 @@
+@startuml use-case-diagram
+' ===========================================================================
+'  FitLife Gym Ecosystem - Use Case Diagram
+'  Render:  plantuml -tpng docs/uml/use-case-diagram.puml
+' ===========================================================================
+title FitLife Gym Ecosystem — Use Case Diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #183D5D
+  FontColor #1E242B
+}
+skinparam rectangle {
+  BackgroundColor #F7F9FB
+  BorderColor #C8D2DC
+}
+left to right direction
+
+actor "Member" as member
+actor "Personal Trainer" as trainer
+actor "Gym Administrator" as gymadmin
+actor "Maintenance Staff" as maint
+actor "Physician" as doctor
+actor "Physiotherapist" as physio
+actor "Clinic Administrator" as clinicadmin
+actor "System Administrator" as sysadmin
+
+rectangle "FitLife Gym Network  (enterprise 1)" as GYM {
+  usecase "Request a membership" as UC1
+  usecase "Approve membership\n& activate subscription" as UC2
+  usecase "Request a training session" as UC3
+  usecase "Book / run training session" as UC4
+  usecase "Report faulty equipment" as UC5
+  usecase "Service equipment\n& return it to the floor" as UC6
+  usecase "Maintain member\n& staff accounts" as UC7
+  usecase "Maintain membership plans" as UC8
+  usecase "View my membership,\nsessions & clearance" as UC9
+  usecase "Withdraw my request" as UC10
+}
+
+rectangle "MedCheck Sports Clinic  (enterprise 2)" as CLINIC {
+  usecase "Request medical clearance" as UC11
+  usecase "Issue medical clearance" as UC12
+  usecase "Refer member to physiotherapy" as UC13
+  usecase "Record physiotherapy assessment" as UC14
+  usecase "Maintain clinical records" as UC15
+  usecase "Maintain clinic staff accounts" as UC16
+}
+
+rectangle "Platform  (ecosystem administration)" as PLATFORM {
+  usecase "Maintain enterprises\n& organizations" as UC17
+  usecase "View ecosystem dashboard\n(data visualisation)" as UC18
+  usecase "Inspect audit trail" as UC19
+  usecase "Claim a work request" as UC20
+}
+
+' ---------------------------------------------------------------- members
+member --> UC1
+member --> UC3
+member --> UC5
+member --> UC9
+member --> UC10
+
+' --------------------------------------------------------------- trainers
+trainer --> UC4
+trainer --> UC5
+trainer --> UC13
+trainer --> UC20
+
+' ----------------------------------------------------------- gym managers
+gymadmin --> UC2
+gymadmin --> UC7
+gymadmin --> UC8
+gymadmin --> UC11
+gymadmin --> UC18
+gymadmin --> UC19
+gymadmin --> UC20
+
+' ------------------------------------------------------------ maintenance
+maint --> UC6
+maint --> UC20
+
+' --------------------------------------------------------------- clinical
+doctor --> UC12
+doctor --> UC15
+doctor --> UC20
+physio --> UC14
+physio --> UC15
+physio --> UC20
+clinicadmin --> UC16
+clinicadmin --> UC18
+clinicadmin --> UC19
+
+' ------------------------------------------------------------- platform
+sysadmin --> UC17
+sysadmin --> UC18
+sysadmin --> UC19
+sysadmin --> UC7
+
+' ------------------------------------------------------------ relations
+UC2 ..> UC1 : <<extend>>
+UC4 ..> UC3 : <<extend>>
+UC6 ..> UC5 : <<extend>>
+UC12 ..> UC11 : <<extend>>
+UC14 ..> UC13 : <<extend>>
+
+note bottom of CLINIC
+  The two highlighted flows — **Medical clearance** and
+  **Physiotherapy referral** — cross the enterprise boundary.
+  Neither business can deliver its service alone: the gym
+  needs the clinic's sign-off before high-intensity training,
+  and the clinic receives referrals it would never see otherwise.
+end note
+
+@enduml

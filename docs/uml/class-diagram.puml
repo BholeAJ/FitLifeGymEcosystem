@@ -1,0 +1,314 @@
+@startuml class-diagram
+' ===========================================================================
+'  FitLife Gym Ecosystem - Domain Class Diagram
+'  INFO 5100 Application Engineering & Development - Final Project
+'  Render:  plantuml -tpng docs/uml/class-diagram.puml
+' ===========================================================================
+title FitLife Gym Ecosystem — Domain Class Diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundcorner 6
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #183D5D
+  ArrowColor #183D5D
+  HeaderBackgroundColor #EAEFF4
+  FontColor #1E242B
+}
+skinparam package {
+  BackgroundColor #F7F9FB
+  BorderColor #C8D2DC
+}
+skinparam nodesep 35
+skinparam ranksep 55
+
+' ---------------------------------------------------------------- contracts
+package "com.fitlife.model (contracts)" {
+  interface Auditable {
+    +getAuditEntityName(): String
+    +getAuditEntityId(): int
+    +getAuditSummary(): String
+  }
+
+  interface Approvable {
+    +getStatus(): RequestStatus
+    +approve(resolution: String, actorUserId: int): void
+    +reject(reason: String, actorUserId: int): void
+    +complete(resolution: String, actorUserId: int): void
+    +isActionable(): boolean
+  }
+
+  abstract class BaseEntity {
+    -id: int
+    -createdDate: LocalDateTime
+    +getId(): int
+    +setId(id: int): void
+    +isPersisted(): boolean
+    +{abstract} getDisplayName(): String
+    +equals(other: Object): boolean
+    +hashCode(): int
+  }
+}
+
+BaseEntity ..|> Auditable
+
+' --------------------------------------------------------- organisation side
+package "com.fitlife.model (ecosystem)" {
+  class Enterprise {
+    -name: String
+    -enterpriseType: EnterpriseType
+    -address: String
+    -contactEmail: String
+    -contactPhone: String
+    +isOperational(): boolean
+  }
+
+  class Organization {
+    -enterpriseId: int
+    -name: String
+    -organizationType: OrganizationType
+    -description: String
+    +getQualifiedName(): String
+  }
+
+  class Person {
+    -firstName: String
+    -lastName: String
+    -email: String
+    -phone: String
+    -dateOfBirth: LocalDate
+    -gender: Gender
+    -address: String
+    +getFullName(): String
+    +getAge(): int
+  }
+
+  class UserAccount {
+    -personId: int
+    -organizationId: int
+    -username: String
+    -passwordHash: String
+    -salt: String
+    -role: UserRole
+    -status: UserStatus
+    -lastLogin: LocalDateTime
+    +getFullName(): String
+    +canLogin(): boolean
+    +isAdmin(): boolean
+  }
+}
+
+BaseEntity <|-- Enterprise
+BaseEntity <|-- Organization
+BaseEntity <|-- Person
+BaseEntity <|-- UserAccount
+
+Enterprise "1" *-- "1..*" Organization : owns >
+Organization "1" o-- "0..*" UserAccount : staffed by >
+Person "1" -- "1" UserAccount : identity of >
+
+' ------------------------------------------------------------ gym operations
+package "com.fitlife.model (gym operations)" {
+  class MembershipPlan {
+    -planName: String
+    -price: BigDecimal
+    -durationMonths: int
+    -description: String
+    -active: boolean
+    +getMonthlyPrice(): BigDecimal
+  }
+
+  class Membership {
+    -memberUserId: int
+    -planId: int
+    -startDate: LocalDate
+    -endDate: LocalDate
+    -status: MembershipStatus
+    -amountPaid: BigDecimal
+    +isCurrentlyValid(): boolean
+    +getDaysRemaining(): long
+  }
+
+  class Equipment {
+    -organizationId: int
+    -name: String
+    -category: String
+    -serialNo: String
+    -purchaseDate: LocalDate
+    -status: EquipmentStatus
+    -lastServiceDate: LocalDate
+    +getDaysSinceService(): long
+    +isServiceOverdue(): boolean
+  }
+
+  class TrainingSession {
+    -trainerUserId: int
+    -memberUserId: int
+    -sessionDate: LocalDateTime
+    -durationMinutes: int
+    -focusArea: String
+    -status: SessionStatus
+    -notes: String
+    +isUpcoming(): boolean
+  }
+}
+
+BaseEntity <|-- MembershipPlan
+BaseEntity <|-- Membership
+BaseEntity <|-- Equipment
+BaseEntity <|-- TrainingSession
+
+UserAccount "1" o-- "0..*" Membership : holds >
+MembershipPlan "1" -- "0..*" Membership : sold as >
+Organization "1" *-- "0..*" Equipment : owns >
+UserAccount "1" o-- "0..*" TrainingSession : trainer >
+UserAccount "1" o-- "0..*" TrainingSession : member >
+
+' --------------------------------------------------------- healthcare side
+package "com.fitlife.model (healthcare)" {
+  class MedicalRecord {
+    -memberUserId: int
+    -clinicianUserId: int
+    -recordType: RecordType
+    -clearanceStatus: ClearanceStatus
+    -bloodPressure: String
+    -heartRate: Integer
+    -heightCm: BigDecimal
+    -weightKg: BigDecimal
+    -bmi: BigDecimal
+    -diagnosis: String
+    -recommendation: String
+    -recordDate: LocalDateTime
+    +calculateBmi(): BigDecimal
+    +getBmiCategory(): String
+  }
+}
+
+BaseEntity <|-- MedicalRecord
+UserAccount "1" o-- "0..*" MedicalRecord : subject >
+UserAccount "1" o-- "0..*" MedicalRecord : clinician >
+
+' ------------------------------------------------- work request hierarchy
+package "com.fitlife.model (work requests)" {
+  abstract class WorkRequest {
+    -subject: String
+    -message: String
+    -senderUserId: int
+    -receiverUserId: Integer
+    -senderOrgId: int
+    -receiverOrgId: int
+    -status: RequestStatus
+    -priority: Priority
+    -resolution: String
+    -relatedEntityId: Integer
+    -updatedDate: LocalDateTime
+    -resolvedDate: LocalDateTime
+    +{abstract} getRequestType(): RequestType
+    +{abstract} getWorkflowDescription(): String
+    +{abstract} getHandlerRoles(): EnumSet<UserRole>
+    +claim(actorUserId: int): void
+    +approve(resolution: String, actorUserId: int): void
+    +reject(reason: String, actorUserId: int): void
+    +complete(resolution: String, actorUserId: int): void
+    +cancel(reason: String, actorUserId: int): void
+    +canBeHandledBy(role: UserRole): boolean
+    +isCrossEnterprise(): boolean
+    +getRoutingDescription(): String
+  }
+
+  class MembershipRequest
+  class PersonalTrainingRequest
+  class EquipmentMaintenanceRequest
+  class MedicalClearanceRequest <<cross-enterprise>>
+  class PhysioReferralRequest <<cross-enterprise>>
+
+  class WorkRequestFactory <<factory>> {
+    +{static} create(type: RequestType): WorkRequest
+    +{static} create(typeName: String): WorkRequest
+  }
+
+  class AuditLog {
+    -username: String
+    -action: AuditAction
+    -entityName: String
+    -entityId: Integer
+    -details: String
+    -logTime: LocalDateTime
+  }
+}
+
+BaseEntity <|-- WorkRequest
+BaseEntity <|-- AuditLog
+WorkRequest ..|> Approvable
+
+WorkRequest <|-- MembershipRequest
+WorkRequest <|-- PersonalTrainingRequest
+WorkRequest <|-- EquipmentMaintenanceRequest
+WorkRequest <|-- MedicalClearanceRequest
+WorkRequest <|-- PhysioReferralRequest
+
+WorkRequestFactory ..> WorkRequest : creates
+
+UserAccount "1" o-- "0..*" WorkRequest : raises >
+UserAccount "0..1" o-- "0..*" WorkRequest : resolves >
+Organization "1" o-- "0..*" WorkRequest : receives >
+
+MembershipRequest ..> Membership : activates
+PersonalTrainingRequest ..> TrainingSession : books
+EquipmentMaintenanceRequest ..> Equipment : services
+MedicalClearanceRequest ..> MedicalRecord : produces
+PhysioReferralRequest ..> MedicalRecord : produces
+
+' ------------------------------------------------------------------- enums
+package "com.fitlife.model.enums" {
+  enum UserRole {
+    SYSTEM_ADMIN
+    GYM_ADMIN
+    CLINIC_ADMIN
+    MEMBER
+    TRAINER
+    DOCTOR
+    PHYSIOTHERAPIST
+    MAINTENANCE_STAFF
+    +isAdministrative(): boolean
+    +isClinical(): boolean
+  }
+
+  enum RequestType {
+    MEMBERSHIP
+    PERSONAL_TRAINING
+    MEDICAL_CLEARANCE
+    PHYSIO_REFERRAL
+    EQUIPMENT_MAINTENANCE
+    +isCrossEnterprise(): boolean
+    +targetOrganizationType(): OrganizationType
+  }
+
+  enum RequestStatus {
+    PENDING
+    IN_PROGRESS
+    APPROVED
+    REJECTED
+    COMPLETED
+    CANCELLED
+    +isOpen(): boolean
+    +isTerminal(): boolean
+  }
+}
+
+UserAccount --> UserRole
+WorkRequest --> RequestType
+WorkRequest --> RequestStatus
+
+note bottom of WorkRequest
+  Single-table inheritance: work_request.request_type is the
+  discriminator. WorkRequestDao reads it and asks
+  WorkRequestFactory for the matching subclass, so the UI
+  handles all five flows polymorphically through Approvable.
+end note
+
+@enduml

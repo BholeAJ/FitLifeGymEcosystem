@@ -1,0 +1,76 @@
+@startuml sequence-medical-clearance
+' ===========================================================================
+'  The cross-enterprise flow, end to end.
+'  Render:  plantuml -tpng docs/uml/sequence-medical-clearance.puml
+' ===========================================================================
+title Cross-enterprise work request — Medical Clearance
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam sequence {
+  ArrowColor #183D5D
+  LifeLineBorderColor #C8D2DC
+  ParticipantBorderColor #183D5D
+  ParticipantBackgroundColor #EAEFF4
+  ActorBorderColor #183D5D
+}
+
+actor "Gym Administrator\n(FitLife Gym Network)" as admin
+participant "MyRequestsPanel" as ui1
+participant "WorkRequestService" as svc
+participant "OrganizationDao" as orgdao
+participant "WorkRequestDao" as wrdao
+database "MySQL\nfitlife_db" as db
+actor "Physician\n(MedCheck Sports Clinic)" as doc
+participant "WorkQueuePanel" as ui2
+participant "MedicalService" as med
+participant "AuditService" as audit
+
+== 1. The gym raises the request ==
+admin -> ui1 : Raise a request → Medical Clearance
+ui1 -> svc : raise(MEDICAL_CLEARANCE, admin, subject, message, HIGH, memberId)
+svc -> orgdao : findByType(MEDICAL_CLEARANCE)
+orgdao -> db : SELECT … FROM organization WHERE org_type = ?
+db --> orgdao : Medical Clearance Department (enterprise 2)
+svc -> svc : WorkRequestFactory.create(MEDICAL_CLEARANCE)
+svc -> wrdao : insert(request)
+wrdao -> db : INSERT INTO work_request …  status = PENDING
+svc -> audit : record(CREATE, request, "cross-enterprise")
+audit -> db : INSERT INTO audit_log …
+svc --> ui1 : stored request #11
+ui1 --> admin : "Sent to MedCheck Sports Clinic / Medical Clearance"
+
+== 2. The clinic picks it up ==
+doc -> ui2 : opens Work Queue
+ui2 -> svc : findQueueFor(organizationId = 4)
+svc -> wrdao : findByReceiverOrganization(4)
+wrdao -> db : SELECT … WHERE receiver_org_id = ?
+db --> ui2 : PENDING request #11
+doc -> ui2 : Claim
+ui2 -> svc : claim(request, doctor)
+svc -> wrdao : update(request)  status = IN_PROGRESS
+wrdao -> db : UPDATE work_request …
+
+== 3. The clinic returns the clearance ==
+doc -> ui2 : Resolve → fills in vitals and outcome
+ui2 -> svc : completeClinicalRequest(request, doctor, record)
+svc -> med : save(record)
+med -> med : record.calculateBmi()
+med -> db : INSERT INTO medical_record …
+svc -> wrdao : update(request)  status = COMPLETED
+wrdao -> db : UPDATE work_request …  resolution, resolved_date
+svc -> audit : record(UPDATE, request, "Clearance issued")
+audit -> db : INSERT INTO audit_log …
+svc --> ui2 : "Clearance issued: CLEARED. Medical record #4 created."
+
+== 4. The gym reads the result ==
+admin -> ui1 : My Requests → status COMPLETED, resolution visible
+note over admin, doc
+  The member can now see the clearance on "My Medical Records",
+  and the trainer may start the high-intensity programme.
+  Neither enterprise could complete this on its own.
+end note
+
+@enduml
