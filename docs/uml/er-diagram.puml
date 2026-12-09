@@ -1,0 +1,184 @@
+@startuml er-diagram
+' ===========================================================================
+'  FitLife Gym Ecosystem - Database Entity Relationship Diagram
+'  Matches database/schema.sql exactly (11 tables, MySQL 8).
+'  Render:  plantuml -tpng docs/uml/er-diagram.puml
+' ===========================================================================
+title FitLife Gym Ecosystem — Database Model (fitlife_db)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #183D5D
+  HeaderBackgroundColor #EAEFF4
+}
+hide circle
+skinparam linetype ortho
+
+entity "enterprise" as enterprise {
+  * enterprise_id : INT <<PK>>
+  --
+  * name : VARCHAR(120) <<UQ>>
+  * enterprise_type : ENUM
+  address : VARCHAR(200)
+  contact_email : VARCHAR(120)
+  contact_phone : VARCHAR(30)
+  * created_date : DATETIME
+}
+
+entity "organization" as organization {
+  * organization_id : INT <<PK>>
+  --
+  * enterprise_id : INT <<FK>>
+  * name : VARCHAR(120)
+  * org_type : ENUM
+  description : VARCHAR(255)
+  * created_date : DATETIME
+}
+
+entity "person" as person {
+  * person_id : INT <<PK>>
+  --
+  * first_name : VARCHAR(60)
+  * last_name : VARCHAR(60)
+  * email : VARCHAR(120) <<UQ>>
+  phone : VARCHAR(30)
+  date_of_birth : DATE
+  gender : ENUM
+  address : VARCHAR(200)
+  * created_date : DATETIME
+}
+
+entity "user_account" as user_account {
+  * user_id : INT <<PK>>
+  --
+  * person_id : INT <<FK,UQ>>
+  * organization_id : INT <<FK>>
+  * username : VARCHAR(60) <<UQ>>
+  * password_hash : VARCHAR(128)
+  * salt : VARCHAR(64)
+  * role : ENUM(8)
+  * status : ENUM
+  * created_date : DATETIME
+  last_login : DATETIME
+}
+
+entity "membership_plan" as plan {
+  * plan_id : INT <<PK>>
+  --
+  * plan_name : VARCHAR(80) <<UQ>>
+  * price : DECIMAL(10,2)
+  * duration_months : INT
+  description : VARCHAR(255)
+  * active : BOOLEAN
+}
+
+entity "membership" as membership {
+  * membership_id : INT <<PK>>
+  --
+  * member_user_id : INT <<FK>>
+  * plan_id : INT <<FK>>
+  * start_date : DATE
+  * end_date : DATE
+  * status : ENUM
+  * amount_paid : DECIMAL(10,2)
+  * created_date : DATETIME
+}
+
+entity "equipment" as equipment {
+  * equipment_id : INT <<PK>>
+  --
+  * organization_id : INT <<FK>>
+  * name : VARCHAR(100)
+  category : VARCHAR(60)
+  * serial_no : VARCHAR(60) <<UQ>>
+  purchase_date : DATE
+  * status : ENUM
+  last_service_date : DATE
+}
+
+entity "training_session" as session {
+  * session_id : INT <<PK>>
+  --
+  * trainer_user_id : INT <<FK>>
+  * member_user_id : INT <<FK>>
+  * session_date : DATETIME
+  * duration_minutes : INT
+  focus_area : VARCHAR(80)
+  * status : ENUM
+  notes : VARCHAR(500)
+}
+
+entity "medical_record" as record {
+  * record_id : INT <<PK>>
+  --
+  * member_user_id : INT <<FK>>
+  * clinician_user_id : INT <<FK>>
+  * record_type : ENUM
+  * clearance_status : ENUM
+  blood_pressure : VARCHAR(20)
+  heart_rate : INT
+  height_cm : DECIMAL(5,1)
+  weight_kg : DECIMAL(5,1)
+  bmi : DECIMAL(5,2)
+  diagnosis : VARCHAR(255)
+  recommendation : VARCHAR(500)
+  * record_date : DATETIME
+}
+
+entity "work_request" as request {
+  * request_id : INT <<PK>>
+  --
+  * request_type : ENUM(5)  <<discriminator>>
+  * subject : VARCHAR(150)
+  message : VARCHAR(1000)
+  * sender_user_id : INT <<FK>>
+  receiver_user_id : INT <<FK, null>>
+  * sender_org_id : INT <<FK>>
+  * receiver_org_id : INT <<FK>>
+  * status : ENUM(6)
+  * priority : ENUM(4)
+  resolution : VARCHAR(1000)
+  related_entity_id : INT
+  * created_date : DATETIME
+  updated_date : DATETIME
+  resolved_date : DATETIME
+}
+
+entity "audit_log" as audit {
+  * log_id : INT <<PK>>
+  --
+  * username : VARCHAR(60)
+  * action : ENUM(6)
+  entity_name : VARCHAR(60)
+  entity_id : INT
+  details : VARCHAR(500)
+  * log_time : DATETIME
+}
+
+enterprise ||--o{ organization
+organization ||--o{ user_account
+person ||--|| user_account
+user_account ||--o{ membership
+plan ||--o{ membership
+organization ||--o{ equipment
+user_account ||--o{ session : "trainer"
+user_account ||--o{ session : "member"
+user_account ||--o{ record : "member"
+user_account ||--o{ record : "clinician"
+user_account ||--o{ request : "sender"
+user_account |o--o{ request : "receiver"
+organization ||--o{ request : "sender org"
+organization ||--o{ request : "receiver org"
+
+note bottom of request
+  related_entity_id points at the row the request is about:
+  plan_id (MEMBERSHIP), session_id (PERSONAL_TRAINING),
+  user_id of the member (MEDICAL_CLEARANCE, PHYSIO_REFERRAL)
+  or equipment_id (EQUIPMENT_MAINTENANCE).
+end note
+
+@enduml
