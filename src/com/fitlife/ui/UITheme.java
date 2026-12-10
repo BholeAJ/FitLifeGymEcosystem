@@ -209,6 +209,164 @@ public final class UITheme {
         return pane;
     }
 
+    /* ------------------- styling components built by the designer --------- */
+
+    /**
+     * Applies the flat coloured button style to a button the GUI builder
+     * created.
+     *
+     * @param button the button to restyle
+     * @param color  the background colour
+     */
+    public static void styleButton(JButton button, Color color) {
+        button.setFocusPainted(false);
+        button.setBackground(color);
+        button.setForeground(Color.WHITE);
+        button.setOpaque(true);
+        button.setBorderPainted(false);
+        button.setFont(FONT_SUBHEADING);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+    }
+
+    public static void stylePrimaryButton(JButton button) {
+        styleButton(button, PRIMARY);
+    }
+
+    public static void styleAccentButton(JButton button) {
+        styleButton(button, ACCENT);
+    }
+
+    public static void styleDangerButton(JButton button) {
+        styleButton(button, DANGER);
+    }
+
+    public static void styleSuccessButton(JButton button) {
+        styleButton(button, SUCCESS);
+    }
+
+    public static void styleInfoButton(JButton button) {
+        styleButton(button, INFO);
+    }
+
+    public static void styleWarningButton(JButton button) {
+        styleButton(button, WARNING);
+    }
+
+    /**
+     * Restyles a button as a secondary action: white with a hairline border.
+     *
+     * @param button the button to restyle
+     */
+    public static void styleSecondaryButton(JButton button) {
+        styleButton(button, Color.WHITE);
+        button.setForeground(PRIMARY);
+        button.setBorderPainted(true);
+        button.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER),
+                BorderFactory.createEmptyBorder(7, 15, 7, 15)));
+    }
+
+    /**
+     * Applies the standard screen chrome to a panel built in the designer:
+     * background, outer padding, heading fonts and table styling.
+     *
+     * @param root     the screen panel
+     * @param title    its heading label
+     * @param subtitle the explanatory label under the heading
+     * @param status   the label under the table
+     * @param table    the data table
+     */
+    public static void styleScreen(JPanel root, JLabel title, JLabel subtitle,
+                                   JLabel status, JTable table) {
+        root.setBackground(BACKGROUND);
+        root.setBorder(padding(18, 20, 18, 20));
+        if (title != null) {
+            title.setFont(FONT_TITLE);
+            title.setForeground(PRIMARY);
+        }
+        if (subtitle != null) {
+            subtitle.setFont(FONT_SMALL);
+            subtitle.setForeground(MUTED);
+        }
+        if (status != null) {
+            status.setFont(FONT_SMALL);
+            status.setForeground(MUTED);
+        }
+        if (table != null) {
+            styleTable(table);
+        }
+    }
+
+    /**
+     * Makes the given containers transparent so the screen background shows
+     * through.
+     *
+     * @param panels the containers to clear
+     */
+    public static void makeTransparent(JComponent... panels) {
+        for (JComponent panel : panels) {
+            if (panel != null) {
+                panel.setOpaque(false);
+            }
+        }
+    }
+
+    /**
+     * Returns a border that paints a vertical gradient across the whole
+     * component, with two soft decorative circles.
+     *
+     * <p>Delivered as a {@link Border} rather than a custom panel subclass on
+     * purpose: borders are applied in hand-written code, so the GUI builder
+     * never has to load a custom class to render the form.</p>
+     *
+     * @param top    the colour at the top edge
+     * @param bottom the colour at the bottom edge
+     * @return a border that fills the component
+     */
+    public static Border gradientBackground(Color top, Color bottom) {
+        return new javax.swing.border.AbstractBorder() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void paintBorder(java.awt.Component component, java.awt.Graphics graphics,
+                                    int x, int y, int width, int height) {
+                java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();
+                try {
+                    g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
+                            java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                    g.setPaint(new java.awt.GradientPaint(x, y, top, x, y + Math.max(height, 1), bottom));
+                    g.fillRect(x, y, width, height);
+                    g.setColor(new Color(255, 255, 255, 28));
+                    g.fillOval(x - 60, y + height - 150, 260, 260);
+                    g.fillOval(x + width - 90, y - 70, 190, 190);
+                } finally {
+                    g.dispose();
+                }
+            }
+
+            @Override
+            public java.awt.Insets getBorderInsets(java.awt.Component component) {
+                return new java.awt.Insets(0, 0, 0, 0);
+            }
+
+            @Override
+            public boolean isBorderOpaque() {
+                return true;
+            }
+        };
+    }
+
+    /**
+     * Applies the shared scroll-pane border and viewport colour.
+     *
+     * @param pane the scroll pane created by the designer
+     */
+    public static void styleScrollPane(JScrollPane pane) {
+        pane.setBorder(BorderFactory.createLineBorder(BORDER));
+        pane.getViewport().setBackground(Color.WHITE);
+    }
+
     /**
      * @param columns how many cards sit in a row
      * @return a panel laid out as a grid of cards
