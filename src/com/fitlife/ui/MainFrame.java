@@ -23,42 +23,34 @@ import com.fitlife.ui.panels.WorkQueuePanel;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
-import javax.swing.JButton;
 import javax.swing.JComponent;
-import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
-import javax.swing.JPanel;
 import javax.swing.JPasswordField;
-import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
-import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The application shell: a header with the signed-in identity, a navigation
  * rail down the left and a {@link CardLayout} of screens in the middle.
  *
- * <p>The navigation is built from the signed-in user's {@link UserRole}, so a
- * member, a trainer, a physician and an administrator each see a different
- * application built from the same components.</p>
+ * <p>Built with the NetBeans GUI builder: the window chrome lives in
+ * {@code MainFrame.form} and is editable in the Design tab. The screens
+ * themselves are added to the card panel at run time, because which ones a
+ * user sees depends on their {@link UserRole}.</p>
  *
  * @author INFO5100 Final Project
  */
-public class MainFrame extends JFrame {
+public class MainFrame extends javax.swing.JFrame {
 
     private static final long serialVersionUID = 1L;
 
     /** One entry in the navigation rail. */
-    private static final class NavItem {
+    public static final class NavItem {
         private final String label;
         private final JComponent panel;
 
@@ -73,77 +65,40 @@ public class MainFrame extends JFrame {
         }
     }
 
-    private final CardLayout cardLayout = new CardLayout();
-    private final JPanel cards = new JPanel(cardLayout);
     private final DefaultListModel<NavItem> navModel = new DefaultListModel<>();
-    private final JList<NavItem> navList = new JList<>(navModel);
-    private final JLabel statusLabel = new JLabel();
     private final UserAccount user;
 
+    /** Creates the main window for the signed-in user. */
     public MainFrame() {
-        super("FitLife Gym Ecosystem");
         this.user = AuthService.getInstance().getCurrentUser();
-
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        initComponents();
+        applyTheme();
         setSize(1280, 780);
         setMinimumSize(new Dimension(1100, 680));
         setLocationRelativeTo(null);
 
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(UITheme.BACKGROUND);
-        root.add(buildHeader(), BorderLayout.NORTH);
-        root.add(buildNavigation(), BorderLayout.WEST);
-        cards.setBackground(UITheme.BACKGROUND);
-        root.add(cards, BorderLayout.CENTER);
-        root.add(buildStatusBar(), BorderLayout.SOUTH);
-        setContentPane(root);
-
+        navList.setModel(navModel);
         buildScreensFor(user == null ? UserRole.MEMBER : user.getRole());
         if (!navModel.isEmpty()) {
             navList.setSelectedIndex(0);
         }
     }
 
-    /* ------------------------------- header ------------------------------ */
+    /* ------------------------------- styling ----------------------------- */
 
-    private JPanel buildHeader() {
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(UITheme.PRIMARY);
-        header.setBorder(UITheme.padding(12, 20, 12, 20));
+    private void applyTheme() {
+        getContentPane().setBackground(UITheme.BACKGROUND);
+        cardsPanel.setBackground(UITheme.BACKGROUND);
+        headerPanel.setBackground(UITheme.PRIMARY);
+        UITheme.styleSecondaryButton(changePasswordButton);
+        UITheme.styleAccentButton(signOutButton);
 
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        left.setOpaque(false);
-        JLabel brand = new JLabel("FitLife");
-        brand.setFont(new Font(UITheme.FONT_TITLE.getFamily(), Font.BOLD, 20));
-        brand.setForeground(Color.WHITE);
-        JLabel subtitle = new JLabel("Gym Management Ecosystem");
-        subtitle.setFont(UITheme.FONT_SMALL);
-        subtitle.setForeground(new Color(0xC6, 0xD6, 0xE4));
-        left.add(brand);
-        left.add(subtitle);
-        header.add(left, BorderLayout.WEST);
-
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        right.setOpaque(false);
         if (user != null) {
-            JLabel identity = new JLabel(user.getFullName() + "  |  "
+            identityLabel.setText(user.getFullName() + "  |  "
                     + user.getRole().getLabel() + "  |  " + user.getEnterpriseName());
-            identity.setFont(UITheme.FONT_SUBHEADING);
-            identity.setForeground(Color.WHITE);
-            right.add(identity);
         }
-        JButton changePassword = UITheme.secondaryButton("Change password");
-        changePassword.addActionListener(event -> changePassword());
-        right.add(changePassword);
+        databaseLabel.setText("MySQL: " + DBConnection.getInstance().describe());
 
-        JButton logout = UITheme.button("Sign out", UITheme.ACCENT);
-        logout.addActionListener(event -> signOut());
-        right.add(logout);
-        header.add(right, BorderLayout.EAST);
-        return header;
-    }
-
-    private JScrollPane buildNavigation() {
         navList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         navList.setFixedCellHeight(40);
         navList.setBackground(new Color(0x1F, 0x2A, 0x36));
@@ -173,57 +128,34 @@ public class MainFrame extends JFrame {
             if (item == null) {
                 return;
             }
-            cardLayout.show(cards, item.label);
+            ((CardLayout) cardsPanel.getLayout()).show(cardsPanel, item.label);
             if (item.panel instanceof Refreshable) {
                 ((Refreshable) item.panel).refresh();
             }
-            statusLabel.setText(statusText(item.label));
+            statusLabel.setText("Signed in as "
+                    + (user == null ? "?" : user.getUsername()) + "  -  " + item.label);
         });
-
-        JScrollPane scroll = new JScrollPane(navList);
-        scroll.setPreferredSize(new Dimension(230, 0));
-        scroll.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, UITheme.BORDER));
-        scroll.getViewport().setBackground(new Color(0x1F, 0x2A, 0x36));
-        return scroll;
-    }
-
-    private JPanel buildStatusBar() {
-        JPanel bar = new JPanel(new BorderLayout());
-        bar.setBackground(new Color(0xEA, 0xEF, 0xF4));
-        bar.setBorder(BorderFactory.createCompoundBorder(
+        navScrollPane.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, UITheme.BORDER));
+        navScrollPane.getViewport().setBackground(new Color(0x1F, 0x2A, 0x36));
+        statusPanel.setBackground(new Color(0xEA, 0xEF, 0xF4));
+        statusPanel.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, UITheme.BORDER),
                 UITheme.padding(6, 16, 6, 16)));
-        statusLabel.setFont(UITheme.FONT_SMALL);
-        statusLabel.setForeground(UITheme.MUTED);
-        bar.add(statusLabel, BorderLayout.WEST);
-
-        JLabel database = new JLabel("MySQL: " + DBConnection.getInstance().describe());
-        database.setFont(UITheme.FONT_SMALL);
-        database.setForeground(UITheme.MUTED);
-        bar.add(database, BorderLayout.EAST);
-        return bar;
-    }
-
-    private String statusText(String screen) {
-        return "Signed in as " + (user == null ? "?" : user.getUsername())
-                + "  -  " + screen;
     }
 
     /* ------------------------------ screens ------------------------------ */
 
     private void addScreen(String label, JComponent panel) {
-        NavItem item = new NavItem(label, panel);
-        navModel.addElement(item);
-        cards.add(panel, label);
+        navModel.addElement(new NavItem(label, panel));
+        cardsPanel.add(panel, label);
     }
 
     /**
-     * Builds the set of screens that the given role is allowed to see.
+     * Builds the set of screens the given role is allowed to see.
      *
      * @param role the signed-in user's role
      */
     private void buildScreensFor(UserRole role) {
-        List<String> notes = new ArrayList<>();
         Integer enterpriseId = user == null ? null : user.getEnterpriseId();
 
         switch (role) {
@@ -276,21 +208,18 @@ public class MainFrame extends JFrame {
                 addScreen("My Diary", new TrainingSessionPanel(TrainingSessionPanel.Scope.TRAINER));
                 addScreen("My Requests", new MyRequestsPanel());
                 addScreen("Equipment", new EquipmentPanel(true));
-                notes.add("Raise a Physiotherapy Referral from 'My Requests' to involve the clinic.");
                 break;
 
             case DOCTOR:
                 addScreen("Work Queue", new WorkQueuePanel(false));
                 addScreen("Medical Records", new MedicalRecordPanel(false));
                 addScreen("My Requests", new MyRequestsPanel());
-                notes.add("Clearance requests arrive here from FitLife Gym Network.");
                 break;
 
             case PHYSIOTHERAPIST:
                 addScreen("Work Queue", new WorkQueuePanel(false));
                 addScreen("Assessments", new MedicalRecordPanel(false));
                 addScreen("My Requests", new MyRequestsPanel());
-                notes.add("Referrals arrive here from the Personal Training Studio.");
                 break;
 
             case MAINTENANCE_STAFF:
@@ -300,10 +229,121 @@ public class MainFrame extends JFrame {
                 addScreen("My Requests", new MyRequestsPanel());
                 break;
         }
-        if (!notes.isEmpty()) {
-            statusLabel.setText(notes.get(0));
-        }
     }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        headerPanel = new javax.swing.JPanel();
+        brandPanel = new javax.swing.JPanel();
+        brandLabel = new javax.swing.JLabel();
+        brandSubtitleLabel = new javax.swing.JLabel();
+        userPanel = new javax.swing.JPanel();
+        identityLabel = new javax.swing.JLabel();
+        changePasswordButton = new javax.swing.JButton();
+        signOutButton = new javax.swing.JButton();
+        navScrollPane = new javax.swing.JScrollPane();
+        navList = new javax.swing.JList<>();
+        cardsPanel = new javax.swing.JPanel();
+        statusPanel = new javax.swing.JPanel();
+        statusLabel = new javax.swing.JLabel();
+        databaseLabel = new javax.swing.JLabel();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("FitLife Gym Ecosystem");
+
+        headerPanel.setBackground(new java.awt.Color(24, 61, 93));
+        headerPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 20, 12, 20));
+        headerPanel.setLayout(new java.awt.BorderLayout());
+
+        brandPanel.setOpaque(false);
+        brandPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+
+        brandLabel.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
+        brandLabel.setForeground(new java.awt.Color(255, 255, 255));
+        brandLabel.setText("FitLife");
+        brandPanel.add(brandLabel);
+
+        brandSubtitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 11)); // NOI18N
+        brandSubtitleLabel.setForeground(new java.awt.Color(198, 214, 228));
+        brandSubtitleLabel.setText("Gym Management Ecosystem");
+        brandPanel.add(brandSubtitleLabel);
+
+        headerPanel.add(brandPanel, java.awt.BorderLayout.WEST);
+
+        userPanel.setOpaque(false);
+        userPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 0));
+
+        identityLabel.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        identityLabel.setForeground(new java.awt.Color(255, 255, 255));
+        identityLabel.setText("Signed in");
+        userPanel.add(identityLabel);
+
+        changePasswordButton.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        changePasswordButton.setText("Change password");
+        changePasswordButton.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                changePasswordButtonActionPerformed(evt);
+            }
+        });
+        userPanel.add(changePasswordButton);
+
+        signOutButton.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        signOutButton.setText("Sign out");
+        signOutButton.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                signOutButtonActionPerformed(evt);
+            }
+        });
+        userPanel.add(signOutButton);
+
+        headerPanel.add(userPanel, java.awt.BorderLayout.EAST);
+
+        getContentPane().add(headerPanel, java.awt.BorderLayout.NORTH);
+
+        navScrollPane.setPreferredSize(new java.awt.Dimension(230, 400));
+
+        navList.setBackground(new java.awt.Color(31, 42, 54));
+        navScrollPane.setViewportView(navList);
+
+        getContentPane().add(navScrollPane, java.awt.BorderLayout.WEST);
+
+        cardsPanel.setLayout(new java.awt.CardLayout());
+        getContentPane().add(cardsPanel, java.awt.BorderLayout.CENTER);
+
+        statusPanel.setBackground(new java.awt.Color(234, 239, 244));
+        statusPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 16, 6, 16));
+        statusPanel.setLayout(new java.awt.BorderLayout());
+
+        statusLabel.setFont(new java.awt.Font("Segoe UI", 0, 11)); // NOI18N
+        statusLabel.setForeground(new java.awt.Color(107, 117, 128));
+        statusLabel.setText(" ");
+        statusPanel.add(statusLabel, java.awt.BorderLayout.WEST);
+
+        databaseLabel.setFont(new java.awt.Font("Segoe UI", 0, 11)); // NOI18N
+        databaseLabel.setForeground(new java.awt.Color(107, 117, 128));
+        databaseLabel.setText("MySQL");
+        statusPanel.add(databaseLabel, java.awt.BorderLayout.EAST);
+
+        getContentPane().add(statusPanel, java.awt.BorderLayout.SOUTH);
+
+        pack();
+        setLocationRelativeTo(null);
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void changePasswordButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_changePasswordButtonActionPerformed
+        changePassword();
+    }//GEN-LAST:event_changePasswordButtonActionPerformed
+
+    private void signOutButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_signOutButtonActionPerformed
+        signOut();
+    }//GEN-LAST:event_signOutButtonActionPerformed
 
     /* ------------------------------ actions ------------------------------ */
 
@@ -338,4 +378,21 @@ public class MainFrame extends JFrame {
         dispose();
         SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
     }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JLabel brandLabel;
+    private javax.swing.JPanel brandPanel;
+    private javax.swing.JLabel brandSubtitleLabel;
+    private javax.swing.JPanel cardsPanel;
+    private javax.swing.JButton changePasswordButton;
+    private javax.swing.JLabel databaseLabel;
+    private javax.swing.JPanel headerPanel;
+    private javax.swing.JLabel identityLabel;
+    private javax.swing.JList<NavItem> navList;
+    private javax.swing.JScrollPane navScrollPane;
+    private javax.swing.JButton signOutButton;
+    private javax.swing.JLabel statusLabel;
+    private javax.swing.JPanel statusPanel;
+    private javax.swing.JPanel userPanel;
+    // End of variables declaration//GEN-END:variables
 }

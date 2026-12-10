@@ -116,9 +116,10 @@
             <classpath refid="javac.classpath"/>
             <compilerarg value="-Xlint:-options"/>
         </javac>
-        <!-- resources that live next to the sources (db.properties, icons, ...) -->
+        <!-- resources that live next to the sources (db.properties, icons, ...).
+             GUI-builder *.form files are design-time only and stay out of the jar. -->
         <copy todir="${build.classes.dir}">
-            <fileset dir="${src.dir}" excludes="**/*.java"/>
+            <fileset dir="${src.dir}" excludes="**/*.java,**/*.form"/>
         </copy>
     </target>
 
