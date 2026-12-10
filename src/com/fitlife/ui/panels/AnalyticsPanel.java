@@ -4,32 +4,32 @@ import com.fitlife.service.ReportService;
 import com.fitlife.ui.Refreshable;
 import com.fitlife.ui.UITheme;
 import com.fitlife.ui.components.ChartPanel;
+import com.fitlife.ui.components.Dialogs;
 import com.fitlife.ui.components.StatCard;
 import com.fitlife.util.AppLogger;
 
-import javax.swing.JPanel;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.GridLayout;
 import java.util.Map;
 
 /**
- * The analytics dashboard: six headline figures and six charts, all computed
- * by the database.
+ * The analytics dashboard: six headline figures and six charts, every one of
+ * them computed by the database.
  *
- * <p>This screen is the "data visualization" work request of the brief: it
- * turns the operational tables into a picture of how the two enterprises are
- * working together.</p>
+ * <p>Built with the NetBeans GUI builder: the component tree lives in
+ * {@code AnalyticsPanel.form} and is editable in the Design tab. The designer
+ * lays out six empty placeholder panels; the custom-painted
+ * {@link ChartPanel} components are added into them at run time, which keeps
+ * the form free of custom classes.</p>
  *
  * @author INFO5100 Final Project
  */
-public class AnalyticsPanel extends JPanel implements Refreshable {
+public class AnalyticsPanel extends javax.swing.JPanel implements Refreshable {
 
     private static final long serialVersionUID = 1L;
 
     private final ReportService reportService = new ReportService();
 
-    private final JPanel cards = UITheme.cardGrid(6);
     private final ChartPanel requestsByStatus =
             new ChartPanel("Work requests by status", ChartPanel.ChartType.DONUT);
     private final ChartPanel requestsByType =
@@ -43,48 +43,39 @@ public class AnalyticsPanel extends JPanel implements Refreshable {
     private final ChartPanel sessionsByMonth =
             new ChartPanel("Training sessions per month", ChartPanel.ChartType.VERTICAL_BAR);
 
+    /** Creates the dashboard. */
     public AnalyticsPanel() {
-        super(new BorderLayout(0, 14));
+        initComponents();
         setBackground(UITheme.BACKGROUND);
         setBorder(UITheme.padding(18, 20, 18, 20));
+        UITheme.makeTransparent(headerPanel, titlePanel, cardsPanel, chartsPanel,
+                chart1Panel, chart2Panel, chart3Panel, chart4Panel, chart5Panel, chart6Panel);
+        titleLabel.setFont(UITheme.FONT_TITLE);
+        titleLabel.setForeground(UITheme.PRIMARY);
+        subtitleLabel.setFont(UITheme.FONT_SMALL);
+        subtitleLabel.setForeground(UITheme.MUTED);
+        cardsPanel.setBorder(UITheme.padding(10, 0, 0, 0));
 
-        JPanel header = new JPanel(new BorderLayout(0, 10));
-        header.setOpaque(false);
-        JPanel titles = new JPanel(new BorderLayout());
-        titles.setOpaque(false);
-        titles.add(UITheme.title("Ecosystem Dashboard"), BorderLayout.NORTH);
-        titles.add(UITheme.caption(
-                        "Live figures across FitLife Gym Network and MedCheck Sports Clinic."),
-                BorderLayout.SOUTH);
-        header.add(titles, BorderLayout.NORTH);
-        cards.setBorder(UITheme.padding(10, 0, 0, 0));
-        header.add(cards, BorderLayout.SOUTH);
-        add(header, BorderLayout.NORTH);
-
-        JPanel grid = new JPanel(new GridLayout(2, 3, 14, 14));
-        grid.setOpaque(false);
-        grid.add(requestsByStatus);
-        grid.add(requestsByType);
-        grid.add(membershipsByPlan);
-        grid.add(usersByRole);
-        grid.add(equipmentByStatus);
-        grid.add(sessionsByMonth);
-
-        add(grid, BorderLayout.CENTER);
+        chart1Panel.add(requestsByStatus, BorderLayout.CENTER);
+        chart2Panel.add(requestsByType, BorderLayout.CENTER);
+        chart3Panel.add(membershipsByPlan, BorderLayout.CENTER);
+        chart4Panel.add(usersByRole, BorderLayout.CENTER);
+        chart5Panel.add(equipmentByStatus, BorderLayout.CENTER);
+        chart6Panel.add(sessionsByMonth, BorderLayout.CENTER);
     }
 
     @Override
     public void refresh() {
         try {
-            cards.removeAll();
+            cardsPanel.removeAll();
             int index = 0;
             for (Map.Entry<String, String> figure : reportService.keyFigures().entrySet()) {
                 Color accent = UITheme.CHART_COLORS[index % UITheme.CHART_COLORS.length];
-                cards.add(new StatCard(figure.getKey(), figure.getValue(), accent));
+                cardsPanel.add(new StatCard(figure.getKey(), figure.getValue(), accent));
                 index++;
             }
-            cards.revalidate();
-            cards.repaint();
+            cardsPanel.revalidate();
+            cardsPanel.repaint();
 
             requestsByStatus.setData(reportService.workRequestsByStatus());
             requestsByType.setData(reportService.workRequestsByType());
@@ -94,8 +85,90 @@ public class AnalyticsPanel extends JPanel implements Refreshable {
             sessionsByMonth.setData(reportService.sessionsByMonth());
         } catch (RuntimeException ex) {
             AppLogger.error("Could not refresh the dashboard", ex);
-            com.fitlife.ui.components.Dialogs.error(this,
-                    "The dashboard could not be refreshed.\n\n" + ex.getMessage());
+            Dialogs.error(this, "The dashboard could not be refreshed.\n\n" + ex.getMessage());
         }
     }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        headerPanel = new javax.swing.JPanel();
+        titlePanel = new javax.swing.JPanel();
+        titleLabel = new javax.swing.JLabel();
+        subtitleLabel = new javax.swing.JLabel();
+        cardsPanel = new javax.swing.JPanel();
+        chartsPanel = new javax.swing.JPanel();
+        chart1Panel = new javax.swing.JPanel();
+        chart2Panel = new javax.swing.JPanel();
+        chart3Panel = new javax.swing.JPanel();
+        chart4Panel = new javax.swing.JPanel();
+        chart5Panel = new javax.swing.JPanel();
+        chart6Panel = new javax.swing.JPanel();
+
+        setLayout(new java.awt.BorderLayout());
+
+        headerPanel.setLayout(new java.awt.BorderLayout());
+
+        titlePanel.setLayout(new java.awt.BorderLayout());
+
+        titleLabel.setFont(new java.awt.Font("Segoe UI", 1, 22)); // NOI18N
+        titleLabel.setForeground(new java.awt.Color(24, 61, 93));
+        titleLabel.setText("Ecosystem Dashboard");
+        titlePanel.add(titleLabel, java.awt.BorderLayout.NORTH);
+
+        subtitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 11)); // NOI18N
+        subtitleLabel.setForeground(new java.awt.Color(107, 117, 128));
+        subtitleLabel.setText("Live figures across FitLife Gym Network and MedCheck Sports Clinic.");
+        titlePanel.add(subtitleLabel, java.awt.BorderLayout.SOUTH);
+
+        headerPanel.add(titlePanel, java.awt.BorderLayout.NORTH);
+
+        cardsPanel.setLayout(new java.awt.GridLayout(1, 6, 12, 12));
+        headerPanel.add(cardsPanel, java.awt.BorderLayout.SOUTH);
+
+        add(headerPanel, java.awt.BorderLayout.NORTH);
+
+        chartsPanel.setLayout(new java.awt.GridLayout(2, 3, 14, 14));
+
+        chart1Panel.setLayout(new java.awt.BorderLayout());
+        chartsPanel.add(chart1Panel);
+
+        chart2Panel.setLayout(new java.awt.BorderLayout());
+        chartsPanel.add(chart2Panel);
+
+        chart3Panel.setLayout(new java.awt.BorderLayout());
+        chartsPanel.add(chart3Panel);
+
+        chart4Panel.setLayout(new java.awt.BorderLayout());
+        chartsPanel.add(chart4Panel);
+
+        chart5Panel.setLayout(new java.awt.BorderLayout());
+        chartsPanel.add(chart5Panel);
+
+        chart6Panel.setLayout(new java.awt.BorderLayout());
+        chartsPanel.add(chart6Panel);
+
+        add(chartsPanel, java.awt.BorderLayout.CENTER);
+    }// </editor-fold>//GEN-END:initComponents
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel cardsPanel;
+    private javax.swing.JPanel chart1Panel;
+    private javax.swing.JPanel chart2Panel;
+    private javax.swing.JPanel chart3Panel;
+    private javax.swing.JPanel chart4Panel;
+    private javax.swing.JPanel chart5Panel;
+    private javax.swing.JPanel chart6Panel;
+    private javax.swing.JPanel chartsPanel;
+    private javax.swing.JPanel headerPanel;
+    private javax.swing.JLabel subtitleLabel;
+    private javax.swing.JLabel titleLabel;
+    private javax.swing.JPanel titlePanel;
+    // End of variables declaration//GEN-END:variables
 }
