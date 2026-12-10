@@ -1,0 +1,19 @@
+-- BEFORE: no account named 'ghopper'
+(empty set)
+
+-- The application performs the INSERT (UserService.registerUser):
+CREATED user_id=15 person_id=15
+
+-- AFTER: the row is in MySQL, person and user_account written together
++---------+----------+--------+--------+------------+-----------+-------------------------------+-----------------+
+| user_id | username | role   | status | first_name | last_name | email                         | phone           |
++---------+----------+--------+--------+------------+-----------+-------------------------------+-----------------+
+|      15 | ghopper  | MEMBER | ACTIVE | Grace      | Hopper    | grace.hopper@fitlife-demo.com | +1-617-555-0199 |
++---------+----------+--------+--------+------------+-----------+-------------------------------+-----------------+
+-- and the application logged the operation itself:
++--------+----------+--------+-------------+-----------+----------------------------------+
+| log_id | username | action | entity_name | entity_id | details                          |
++--------+----------+--------+-------------+-----------+----------------------------------+
+|      8 | admin    | CREATE | UserAccount |        15 | Account created with role Member |
+|      7 | admin    | CREATE | Person      |        15 | Person registered                |
++--------+----------+--------+-------------+-----------+----------------------------------+
