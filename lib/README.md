@@ -6,7 +6,7 @@ The project depends on exactly one external library:
 
 | Library | Version | Purpose |
 |---|---|---|
-| MySQL Connector/J (`mysql-connector-j-9.1.0.jar`) | 9.1.0 | JDBC driver used by `com.fitlife.db.DBConnection` |
+| MySQL Connector/J (`mysql-connector-j-9.1.0.jar`) | 9.1.0 | JDBC driver used by `fitlife.db.DBConnection` |
 
 The JAR is **not committed to git** (see `.gitignore`) so the repository stays
 small. It is downloaded automatically the first time you build:

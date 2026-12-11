@@ -1,7 +1,7 @@
 -- ============================================================================
 --  FitLife Gym Ecosystem - Seed / demo data
 --  Every demo account uses the password:  pass123
---  Hash algorithm: SHA-256( salt || password ), see com.fitlife.util.PasswordUtil
+--  Hash algorithm: SHA-256( salt || password ), see fitlife.util.PasswordUtil
 -- ============================================================================
 USE fitlife_db;
 

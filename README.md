@@ -121,7 +121,7 @@ The container publishes MySQL on `localhost:3306` (`root` / `root`, database
 <http://localhost:8080> — handy if MySQL Workbench is not installed.
 
 If the database is empty when the application starts, it creates the schema and
-loads the demo data itself (`com.fitlife.db.DatabaseInitializer`), so a fresh
+loads the demo data itself (`fitlife.db.DatabaseInitializer`), so a fresh
 clone works with no manual SQL.
 
 ### Connection settings
@@ -145,7 +145,7 @@ All demo accounts use the password **`pass123`**.
 | `member1`, `member2`, `member3` | Member | `maint1`, `maint2` | Maintenance Staff |
 
 Passwords are never stored in clear text: `user_account` holds a per-account
-salt and the SHA-256 digest of `salt || password` (`com.fitlife.util.PasswordUtil`).
+salt and the SHA-256 digest of `salt || password` (`fitlife.util.PasswordUtil`).
 
 ---
 
@@ -171,7 +171,7 @@ the project-specific targets and imports the generic logic from
 ## 5. Architecture
 
 ```
-com.fitlife
+fitlife
 ├── Main                        entry point: look & feel, DB bootstrap, login window
 ├── db          DBConnection (singleton), DatabaseInitializer
 ├── model       BaseEntity, 11 entities, abstract WorkRequest + 5 subclasses,
