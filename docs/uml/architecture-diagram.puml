@@ -20,7 +20,7 @@ skinparam package {
   BorderColor #C8D2DC
 }
 
-package "Presentation — com.fitlife.ui" {
+package "Presentation — fitlife.ui" {
   class Main <<entry point>>
   class LoginFrame
   class MainFrame
@@ -46,7 +46,7 @@ package "Presentation — com.fitlife.ui" {
   class "EntityTableModel<T>" as Model
 }
 
-package "Service — com.fitlife.service" {
+package "Service — fitlife.service" {
   class AuthService <<singleton>>
   class WorkRequestService
   class UserService
@@ -58,7 +58,7 @@ package "Service — com.fitlife.service" {
   class AuditService
 }
 
-package "Persistence — com.fitlife.dao" {
+package "Persistence — fitlife.dao" {
   interface "Dao<T>" as Dao {
     +findById(id: int): T
     +findAll(): List<T>
@@ -79,7 +79,7 @@ package "Persistence — com.fitlife.dao" {
   class DataAccessException
 }
 
-package "Infrastructure — com.fitlife.db / util" {
+package "Infrastructure — fitlife.db / util" {
   class DBConnection <<singleton>>
   class DatabaseInitializer
   class PasswordUtil

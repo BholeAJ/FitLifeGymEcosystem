@@ -5,7 +5,7 @@
 -- ----------------------------------------------------------------------------
 --  Run with:   mysql -h 127.0.0.1 -P 3306 -u root -p < schema.sql
 --  or let the application create it automatically on first launch
---  (see com.fitlife.db.DatabaseInitializer).
+--  (see fitlife.db.DatabaseInitializer).
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS fitlife_db

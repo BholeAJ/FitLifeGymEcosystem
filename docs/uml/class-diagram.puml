@@ -27,7 +27,7 @@ skinparam nodesep 35
 skinparam ranksep 55
 
 ' ---------------------------------------------------------------- contracts
-package "com.fitlife.model (contracts)" {
+package "fitlife.model (contracts)" {
   interface Auditable {
     +getAuditEntityName(): String
     +getAuditEntityId(): int
@@ -57,7 +57,7 @@ package "com.fitlife.model (contracts)" {
 BaseEntity ..|> Auditable
 
 ' --------------------------------------------------------- organisation side
-package "com.fitlife.model (ecosystem)" {
+package "fitlife.model (ecosystem)" {
   class Enterprise {
     -name: String
     -enterpriseType: EnterpriseType
@@ -112,7 +112,7 @@ Organization "1" o-- "0..*" UserAccount : staffed by >
 Person "1" -- "1" UserAccount : identity of >
 
 ' ------------------------------------------------------------ gym operations
-package "com.fitlife.model (gym operations)" {
+package "fitlife.model (gym operations)" {
   class MembershipPlan {
     -planName: String
     -price: BigDecimal
@@ -169,7 +169,7 @@ UserAccount "1" o-- "0..*" TrainingSession : trainer >
 UserAccount "1" o-- "0..*" TrainingSession : member >
 
 ' --------------------------------------------------------- healthcare side
-package "com.fitlife.model (healthcare)" {
+package "fitlife.model (healthcare)" {
   class MedicalRecord {
     -memberUserId: int
     -clinicianUserId: int
@@ -193,7 +193,7 @@ UserAccount "1" o-- "0..*" MedicalRecord : subject >
 UserAccount "1" o-- "0..*" MedicalRecord : clinician >
 
 ' ------------------------------------------------- work request hierarchy
-package "com.fitlife.model (work requests)" {
+package "fitlife.model (work requests)" {
   abstract class WorkRequest {
     -subject: String
     -message: String
@@ -264,7 +264,7 @@ MedicalClearanceRequest ..> MedicalRecord : produces
 PhysioReferralRequest ..> MedicalRecord : produces
 
 ' ------------------------------------------------------------------- enums
-package "com.fitlife.model.enums" {
+package "fitlife.model.enums" {
   enum UserRole {
     SYSTEM_ADMIN
     GYM_ADMIN
