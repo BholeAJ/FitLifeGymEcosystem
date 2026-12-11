@@ -22,7 +22,7 @@
     <property name="dist.lib.dir"      value="${dist.dir}/lib"/>
     <property name="dist.jar"          value="${dist.dir}/FitLifeGymEcosystem.jar"/>
     <property name="dist.javadoc.dir"  value="${dist.dir}/javadoc"/>
-    <property name="main.class"        value="com.fitlife.Main"/>
+    <property name="main.class"        value="fitlife.Main"/>
     <property name="javac.source"      value="17"/>
     <property name="javac.target"      value="17"/>
     <property name="javac.encoding"    value="UTF-8"/>
