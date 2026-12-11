@@ -33,6 +33,8 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * The application shell: a header with the signed-in identity, a navigation
@@ -49,23 +51,13 @@ public class MainFrame extends javax.swing.JFrame {
 
     private static final long serialVersionUID = 1L;
 
-    /** One entry in the navigation rail. */
-    public static final class NavItem {
-        private final String label;
-        private final JComponent panel;
-
-        NavItem(String label, JComponent panel) {
-            this.label = label;
-            this.panel = panel;
-        }
-
-        @Override
-        public String toString() {
-            return label;
-        }
-    }
-
-    private final DefaultListModel<NavItem> navModel = new DefaultListModel<>();
+    /**
+     * The navigation rail holds plain screen names, because the GUI builder
+     * generates {@code JList<String>} from the form and would overwrite any
+     * other type parameter. The label-to-screen mapping lives here instead.
+     */
+    private final DefaultListModel<String> navModel = new DefaultListModel<>();
+    private final Map<String, JComponent> screens = new LinkedHashMap<>();
     private final UserAccount user;
 
     /** Creates the main window for the signed-in user. */
@@ -124,16 +116,20 @@ public class MainFrame extends javax.swing.JFrame {
             if (event.getValueIsAdjusting()) {
                 return;
             }
-            NavItem item = navList.getSelectedValue();
-            if (item == null) {
+            // Read through Object: the Form Editor owns the declaration of
+            // navList, so this must compile whatever type parameter it writes.
+            Object selected = navList.getSelectedValue();
+            if (selected == null) {
                 return;
             }
-            ((CardLayout) cardsPanel.getLayout()).show(cardsPanel, item.label);
-            if (item.panel instanceof Refreshable) {
-                ((Refreshable) item.panel).refresh();
+            String label = selected.toString();
+            ((CardLayout) cardsPanel.getLayout()).show(cardsPanel, label);
+            JComponent screen = screens.get(label);
+            if (screen instanceof Refreshable) {
+                ((Refreshable) screen).refresh();
             }
             statusLabel.setText("Signed in as "
-                    + (user == null ? "?" : user.getUsername()) + "  -  " + item.label);
+                    + (user == null ? "?" : user.getUsername()) + "  -  " + label);
         });
         navScrollPane.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, UITheme.BORDER));
         navScrollPane.getViewport().setBackground(new Color(0x1F, 0x2A, 0x36));
@@ -146,7 +142,8 @@ public class MainFrame extends javax.swing.JFrame {
     /* ------------------------------ screens ------------------------------ */
 
     private void addScreen(String label, JComponent panel) {
-        navModel.addElement(new NavItem(label, panel));
+        navModel.addElement(label);
+        screens.put(label, panel);
         cardsPanel.add(panel, label);
     }
 
@@ -388,7 +385,7 @@ public class MainFrame extends javax.swing.JFrame {
     private javax.swing.JLabel databaseLabel;
     private javax.swing.JPanel headerPanel;
     private javax.swing.JLabel identityLabel;
-    private javax.swing.JList<NavItem> navList;
+    private javax.swing.JList<String> navList;
     private javax.swing.JScrollPane navScrollPane;
     private javax.swing.JButton signOutButton;
     private javax.swing.JLabel statusLabel;
